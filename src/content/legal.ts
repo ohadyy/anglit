@@ -3,7 +3,7 @@
 
 import { GUARANTEE_CONDITION, GUARANTEE_DETAILS, GUARANTEE_TITLE, REFUND_DAYS } from "./facts";
 
-export const legalUpdatedAt = "4.10.2026";
+export const legalUpdatedAt = "24.11.2026";
 
 export const businessDetails = {
   name: "Anglit",
@@ -79,7 +79,7 @@ export const legalDocs: LegalDoc[] = [
       {
         title: "איזה מידע אנחנו אוספים",
         paragraphs: [
-          "בהרשמה: שם, מספר טלפון ותאריך לידה. תאריך הלידה משמש גם כסיסמה להתחברות.",
+          "בהרשמה: שם ומספר טלפון. ההתחברות היא בקוד חד-פעמי שנשלח בוואטסאפ, בלי סיסמה. מי שמתחבר עם חשבון Google עשוי להתבקש להשלים מספר טלפון ותאריך לידה.",
           "בטופס 'השאירו פרטים': שם, מספר טלפון והודעה אופציונלית.",
           "בתשלום: מזהה ההזמנה, הסכום ומצב התשלום. פרטי כרטיס האשראי נמסרים ישירות לקארדקום ואינם נשמרים אצלנו.",
           "בשימוש באתר: תוצאות מבחנים ותרגולים שנשמרים לחשבון שלכם.",

@@ -8,7 +8,7 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 const SHOW_MS = 5000;
 const TYPING_MS = 900;
 
-export function TestimonialBubble() {
+export function TestimonialBubble({ minHeight = "min-h-24" }: { minHeight?: string }) {
   // Shuffled on the client only, so the server and first render never disagree; empty until then
   const [list, setList] = useState<typeof testimonials | null>(null);
   const [i, setI] = useState(0);
@@ -39,7 +39,7 @@ export function TestimonialBubble() {
   const t = list?.[i];
 
   return (
-    <div className="mx-auto mt-6 flex min-h-24 w-full max-w-xs items-start">
+    <div className={`mx-auto mt-6 flex ${minHeight} w-full max-w-xs items-start`}>
       {t && (
       <div key={typing ? "typing" : i} className="rise flex items-start gap-2" aria-live="polite">
         {/* Fixed light-green bubble on purpose: it should look like WhatsApp in both colour themes */}

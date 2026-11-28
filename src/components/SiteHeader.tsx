@@ -22,6 +22,7 @@ export function SiteHeader() {
   const setOpen = (v: boolean) => setOpenAt(v ? pathname : null);
   const { data: session } = useSession();
   const focused = isFocusedPage(pathname);
+  const onWebinar = pathname === "/webinar";
 
   useModalLock(open, () => setOpenAt(null));
 
@@ -37,16 +38,24 @@ export function SiteHeader() {
     // Flush to the top edge: a gap above the header would let scrolled content show over it.
     // No entry animation: the 8px rise left a strip of page background above the header on every load.
     // The safe-area padding keeps it clear of a notch when the site runs as a home-screen app.
+    // The webinar page has its own dark colour behind everything (it ignores the theme toggle): there the header is just the
+    // logo, light on that colour, with no bar and no toggle, and it scrolls away with the page.
     <header
-      className="fixed inset-x-0 top-0 z-(--z-bar) border-b border-line bg-bg/90 backdrop-blur-md"
+      data-theme={onWebinar ? "ink" : undefined}
+      className={
+        onWebinar
+          ? "absolute inset-x-0 top-0 z-(--z-bar) text-fg"
+          : "fixed inset-x-0 top-0 z-(--z-bar) border-b border-line bg-bg/90 backdrop-blur-md"
+      }
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
-        {focused ? (
+      <div className={`mx-auto flex max-w-3xl items-center gap-3 px-4 sm:px-5 ${onWebinar ? "justify-center py-5" : "justify-between py-2.5"}`}>
+        {focused && !onWebinar ? (
           <Wordmark className="h-6 w-auto" />
         ) : (
+          // On the webinar page the logo is big, centred and links home, so visitors see there is a whole site behind the page
           <Link href="/" aria-label="לעמוד הבית" className="flex min-h-11 items-center">
-            <Wordmark className="h-6 w-auto" />
+            <Wordmark className={onWebinar ? "h-10 w-auto sm:h-12" : "h-6 w-auto"} />
           </Link>
         )}
 
@@ -58,7 +67,7 @@ export function SiteHeader() {
         </nav>}
 
         <div className="flex items-center gap-2">
-          <ThemeToggle />
+          {!onWebinar && <ThemeToggle />}
           {!focused && <><Link href={session ? PAGE.account.path : PAGE.start.path} className="flex min-h-11 items-center rounded-full bg-fg px-4 text-sm font-medium text-bg sm:hidden">
             {session ? "אזור אישי" : "תרגול חינם"}
           </Link>

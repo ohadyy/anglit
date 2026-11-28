@@ -47,9 +47,10 @@ export const enrollments = pgTable("enrollments", {
 // `providerTransactionId` holds Cardcom's LowProfileId.
 export const orders = pgTable("orders", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
+  // Null for a webinar ticket bought without an account: then the buyer is the name and phone below
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  buyerName: text("buyer_name"),
+  buyerPhone: text("buyer_phone"),
   cohortId: text("cohort_id").references(() => cohorts.id, { onDelete: "restrict" }),
   amountAgorot: integer("amount_agorot").notNull(),
   product: text("product", { enum: PRODUCT_IDS }),
@@ -162,6 +163,13 @@ export const crmNotes = pgTable("crm_notes", {
   type: text("type", { enum: ["call", "whatsapp", "note"] }).notNull(),
   body: text("body").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Webinar page text edited in /admin/webinar. A row replaces the default text with the same key (see lib/webinarCopy.ts).
+export const webinarText = pgTable("webinar_text", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // Checkout coupons made from /admin/coupons: either a percent off or a fixed final price, never both.

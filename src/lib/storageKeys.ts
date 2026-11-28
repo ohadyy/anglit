@@ -6,6 +6,8 @@ export const STORAGE_KEYS = {
   introSeen: "anglit-intro-seen",
   studio: "anglit-studio",
   review: "anglit-review",
+  /** Picks on /admin/messages: wording and media per automatic message */
+  adminMessages: "anglit-admin-messages",
   mistakes: "anglit-mistakes",
   extraTime: "anglit-extra-time",
   daily: "anglit-daily",
@@ -20,6 +22,8 @@ export const STORAGE_KEYS = {
   journal: "anglit-journal",
   startChecklist: "anglit-start-checklist",
   accessibility: "anglit-a11y",
+  /** When the visitor tapped the Instagram follow button on /webinar (ms), so the 10% still applies after the page reloads */
+  igFollow: "anglit-ig-follow",
   /** localStorage and a cookie of the same name (the cookie is read by lib/meta.ts) */
   consent: "anglit-consent",
 } as const;

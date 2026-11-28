@@ -24,6 +24,8 @@ const desktopOrder: Record<Product["id"], string> = {
   private: "order-3 lg:order-1",
   honors: "", // unlisted, never a card here
   success: "",
+  guided: "",
+  webinar: "",
 };
 
 // The grid narrows when a member already owns some of the products

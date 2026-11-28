@@ -64,6 +64,7 @@ export default async function AdminPage() {
 
   const paidMap = new Map<string, Set<string>>();
   for (const o of paidOrders) {
+    if (!o.userId) continue; // a webinar ticket bought without an account
     if (!paidMap.has(o.userId)) paidMap.set(o.userId, new Set());
     if (o.product) paidMap.get(o.userId)!.add(o.product);
   }
@@ -190,6 +191,12 @@ export default async function AdminPage() {
         </Link>
         <Link href="/admin/coupons" className="inline-flex min-h-11 w-fit items-center rounded-full border border-line bg-white px-5 text-sm font-bold">
           קופונים
+        </Link>
+        <Link href="/admin/webinar" className="inline-flex min-h-11 w-fit items-center rounded-full border border-line bg-white px-5 text-sm font-bold">
+          טקסט הוובינר
+        </Link>
+        <Link href="/admin/messages" className="inline-flex min-h-11 w-fit items-center rounded-full border border-line bg-white px-5 text-sm font-bold">
+          הודעות וואטסאפ
         </Link>
       </div>
 

@@ -417,6 +417,13 @@ function SectionRunner({
     window.scrollTo(0, 0);
   }, [qIndex]);
 
+  // Write to the ref in the same tick as the tap: the effect above lags a render, so a tap in
+  // the last instant of the chapter would otherwise be lost when the timer closes it.
+  function choose(id: string, value: number | string) {
+    answersRef.current = { ...answersRef.current, [id]: value };
+    onAnswer(id, value);
+  }
+
   const q = questions[qIndex];
   const saved = answers[q.id] ?? null;
   const selected = typeof saved === "number" ? saved : null;
@@ -465,9 +472,9 @@ function SectionRunner({
         <TypeLabel q={q} />
         <div className="mt-4">
           {q.type === "wordformation" ? (
-            <WordFormationView q={q} value={typed} onChange={(v) => onAnswer(q.id, v)} />
+            <WordFormationView q={q} value={typed} onChange={(v) => choose(q.id, v)} />
           ) : (
-            <QuestionView q={q} selected={selected} revealed={false} onSelect={(i) => onAnswer(q.id, i)} />
+            <QuestionView q={q} selected={selected} revealed={false} onSelect={(i) => choose(q.id, i)} />
           )}
         </div>
       </div>

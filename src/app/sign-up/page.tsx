@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { clearOnboarding, readOnboarding, type Onboarding } from "@/lib/onboarding";
 import { trackMeta } from "@/components/MetaPixel";
-import { signUp } from "@/lib/auth-client";
-import { phoneToSyntheticEmail } from "@/lib/phoneAuth";
+import { emailOtp, signIn } from "@/lib/auth-client";
+import { isValidIlPhone, phoneToSyntheticEmail } from "@/lib/phoneAuth";
+import { OtpStep } from "@/components/OtpStep";
 import { AuthShell, authInput as input } from "@/components/AuthShell";
 import { GoogleButton } from "@/components/GoogleButton";
 import { authCopy } from "@/content/copy";
@@ -17,9 +18,9 @@ function SignUpForm() {
   const next = safeNext(useSearchParams().get("next"));
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [birthDate, setBirthDate] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
   const [terms, setTerms] = useState(false);
   const [marketing, setMarketing] = useState(false);
   // The questions before sign-up (/onboarding) are answered first, so a WhatsApp follow-up can
@@ -32,17 +33,35 @@ function SignUpForm() {
     else setAnswers(saved);
   }, [router, next]);
 
+  const email = phoneToSyntheticEmail(phone);
+  const SEND_FAILED = "לא הצלחנו לשלוח את הקוד. כדאי לבדוק את המספר ולנסות שוב עוד רגע.";
+  async function sendCode() {
+    const { error } = await emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+    return error ? SEND_FAILED : null;
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!answers) return;
     setError(null);
+    if (!isValidIlPhone(phone)) {
+      setError("בדקו את מספר הטלפון.");
+      return;
+    }
     setLoading(true);
-    const { error } = await signUp.email({
+    const err = await sendCode();
+    setLoading(false);
+    if (err) setError(err);
+    else setSent(true);
+  }
+
+  // The account is created by the same call that checks the code, so a number nobody proved is never registered.
+  // If the number already has an account, the code simply signs it in.
+  async function verify(code: string) {
+    if (!answers) return null;
+    const { error } = await signIn.emailOtp({
+      email,
+      otp: code,
       name,
-      email: phoneToSyntheticEmail(phone),
-      password: birthDate,
-      phone,
-      birthDate,
       termsAccepted: terms,
       marketingConsent: marketing,
       examDate: answers.examDate || undefined,
@@ -50,23 +69,11 @@ function SignUpForm() {
       targetScore: answers.targetScore ?? undefined,
       gender: answers.gender ?? undefined,
     });
-    setLoading(false);
-    if (error) {
-      // Map known codes to Hebrew; never show the library's English message
-      const code = error.code ?? "";
-      setError(
-        code === "USER_ALREADY_EXISTS" || code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
-          ? "כבר יש חשבון עם המספר הזה. נסו להתחבר."
-          : code.startsWith("INVALID_EMAIL") || code.startsWith("PASSWORD")
-            ? "בדקו את מספר הטלפון ואת תאריך הלידה."
-            : "משהו השתבש, נסו שוב.",
-      );
-      return;
-    }
+    if (error) return "הקוד שגוי או שפג תוקפו. אפשר לבקש קוד חדש.";
     // Name and phone are real now, so this is a genuine lead (not an empty click)
     trackMeta("Lead", crypto.randomUUID());
     clearOnboarding();
-    router.push(next);
+    return null;
   }
 
   // Until the saved answers are read (or the visitor is sent to the questions) there is nothing to show
@@ -85,6 +92,9 @@ function SignUpForm() {
 
         <GoogleButton next={next} />
 
+        {sent ? (
+          <OtpStep phone={phone} onVerify={verify} onDone={() => router.push(next)} onResend={sendCode} onBack={() => setSent(false)} />
+        ) : (
         <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3">
           <input type="text" name="name" autoComplete="name" placeholder="שם מלא" value={name} onChange={(e) => setName(e.target.value)} required className={input} />
           <input
@@ -99,10 +109,6 @@ function SignUpForm() {
             required
             className={`${input} text-right`}
           />
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm opacity-70">תאריך לידה</span>
-            <input type="date" name="bday" autoComplete="bday" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required className={input} />
-          </label>
           <label className="mt-1 flex items-start gap-2.5 text-sm leading-relaxed">
             <input
               type="checkbox"
@@ -132,9 +138,10 @@ function SignUpForm() {
             disabled={loading}
             className="mt-3 rounded-full bg-fg px-6 py-3.5 font-semibold text-bg disabled:opacity-50"
           >
-            {loading ? "נרשם..." : "הרשמה"}
+            {loading ? "שולח קוד..." : "שלחו לי קוד בוואטסאפ"}
           </button>
         </form>
+        )}
 
         <p className="mt-6 text-center text-sm opacity-70">
           כבר נרשמתם?{" "}

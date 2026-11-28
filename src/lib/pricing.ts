@@ -1,5 +1,6 @@
 import { getProduct, loyaltyPrice, type Product } from "@/content/pricingCopy";
 import type { ProductId } from "@/lib/enums";
+import { webinarPrice } from "@/lib/webinar";
 
 // The one place that decides what a product costs a given buyer. The checkout API charges
 // exactly this, and the pricing and checkout pages show exactly this.
@@ -16,6 +17,10 @@ export function coursePrice(loyal: boolean) {
 
 export function priceFor(product: Product, owned: readonly ProductId[]) {
   if (product.id === "course") return coursePrice(isLoyalCustomer(owned));
+  if (product.id === "webinar") {
+    const ils = webinarPrice();
+    return { listIls: ils, priceIls: ils, loyal: false };
+  }
   return { listIls: product.priceIls, priceIls: product.priceIls, loyal: false };
 }
 

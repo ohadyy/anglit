@@ -32,7 +32,8 @@ export async function getViewer(previewAs?: string): Promise<Viewer> {
   }
 
   const owned = await paidProducts(session.user.id);
-  const tier: Tier = owned.includes("course") ? "course" : owned.length > 0 || staff ? "access" : "free";
+  // A webinar ticket keeps the viewer a free user (no site access), but it still counts in `owned` for the loyalty price
+  const tier: Tier = owned.includes("course") ? "course" : owned.some((p) => p !== "webinar") || staff ? "access" : "free";
   return { tier, name: session.user.name, owned, staff };
 }
 

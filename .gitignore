@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# personal student pages: never in git (the repo is public)
+/private-pages/

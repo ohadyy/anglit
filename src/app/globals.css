@@ -705,3 +705,107 @@ html[data-intro-seen] [data-home-intro] {
 .admin-bg > div > p {
   text-shadow: 0 1px 14px rgb(0 0 0 / 0.4);
 }
+
+/* ---- Webinar page: the admin look (sunset colour behind frosted glass) plus a few things that move ---- */
+
+/* "Live" badge: a red dot with a ring that keeps pinging */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #ff3b4d;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #ff3b4d;
+  animation: live-ping 1.4s ease-out infinite;
+}
+@keyframes live-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+/* The buy button: breathing, with a light sweep across it */
+.cta-pulse {
+  position: relative;
+  overflow: hidden;
+  animation: cta-pulse 2.2s ease-in-out infinite;
+}
+.cta-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.6) 50%, transparent 70%);
+  transform: translateX(-130%);
+  animation: cta-sweep 3.2s ease-in-out infinite;
+}
+@keyframes cta-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 194 61 / 0.5), 0 6px 24px rgb(255 194 61 / 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 11px rgb(255 194 61 / 0), 0 6px 32px rgb(255 194 61 / 0.5);
+  }
+}
+@keyframes cta-sweep {
+  0%,
+  55% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+/* The seconds box answers every tick */
+.tick-box {
+  animation: tick-box 1s ease-out infinite;
+}
+@keyframes tick-box {
+  0% {
+    border-color: #ffc23d;
+    box-shadow: 0 0 0 0 rgb(255 194 61 / 0.6);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgb(255 194 61 / 0);
+  }
+}
+
+/* A strip of facts that scrolls without end (the content is written twice, so the loop has no seam) */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 30s linear infinite;
+}
+.marquee-track.reverse {
+  animation-direction: reverse;
+  animation-duration: 38s;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after,
+  .cta-pulse,
+  .cta-pulse::after,
+  .tick-box,
+  .marquee-track {
+    animation: none;
+  }
+}

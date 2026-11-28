@@ -21,6 +21,7 @@ import { StartChecklist } from "./StartChecklist";
 import { ProgressCard } from "./ProgressCard";
 import { SyncExamDate } from "./SyncExamDate";
 import { daysUntil } from "@/lib/urgency";
+import { WebinarTicket } from "@/components/WebinarTicket";
 
 export default async function AccountPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -35,7 +36,7 @@ export default async function AccountPage() {
     paidProducts(session.user.id),
   ]);
   // Staff phones see everything, like a paying member (same rule as hasPaidAccess)
-  const paid = isStaffPhone(session.user.phone) || owned.length > 0;
+  const paid = isStaffPhone(session.user.phone) || owned.some((p) => p !== "webinar");
   const course = owned.includes("course");
 
   // attempts are newest first, so the last open test is the first one taken: the baseline
@@ -59,6 +60,8 @@ export default async function AccountPage() {
         </div>
         <p className="mt-3 text-lg opacity-70">איזה תרגול נעשה היום?</p>
       </header>
+
+      {owned.includes("webinar") && <WebinarTicket />}
 
       {!paid && (
         <div className="account-enter mt-8 rounded-3xl border border-line bg-white shadow-card p-5" style={delayStyle(60)}>

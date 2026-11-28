@@ -32,11 +32,33 @@ async function extractLowProfileId(request: Request): Promise<string | null> {
 
 type Buyer = { name: string; phone: string | null; examDate: string | null; priorScore: number | null } | undefined;
 
-// Only the first confirmed payment sends the thank-you, since Cardcom may ping more than once.
-async function sendPurchaseThanks(buyer: Buyer, product: Product | undefined) {
+// Approved Gambot templates, by product. A product with no "plain" entry gets no confirmation of its own.
+// "withReceipt" is the same confirmation with the receipt link inside, so the buyer gets one message, not two.
+const PURCHASE_TEMPLATE: Partial<Record<Product["id"], { plain?: string; withReceipt?: string; withButton?: string }>> = {
+  access: { plain: "site_access_started_1126", withReceipt: "site_access_paid_receipt_1124", withButton: "site_access_btn_1124" },
+  course: { plain: "seminar_registration_confirm_1126", withReceipt: "seminar_paid_receipt_1124", withButton: "seminar_q_1124" },
+  private: { withReceipt: "private_paid_receipt_1124", withButton: "private_btn_1124" },
+};
+
+const RECEIPT_BASE = "https://secure.cardcom.solutions/api/v11/documents/DownloadDoc/?c=37033&code=";
+
+// One WhatsApp per payment: the confirmation with the receipt link inside. Only the first confirmed payment sends it,
+// since Cardcom may ping more than once. If the combined template is not approved yet, or the product has none,
+// it falls back to the plain confirmation plus a separate receipt message, so nobody is left without either.
+async function sendPurchaseMessages(buyer: Buyer, product: Product | undefined, receiptUrl: string | undefined) {
   try {
-    if (!buyer?.phone || !product) return;
-    await sendTemplate(buyer.phone, process.env.WHATSAPP_TEMPLATE_PURCHASE ?? "purchase_thanks", [buyer.name, product.name]);
+    if (!receiptUrl) {
+      await notify("Receipt missing - Anglit", ["לא הונפקה קבלה אוטומטית לתשלום האחרון. לבדוק את הגדרות המסמכים בקארדקום."], "warning");
+    }
+    if (!buyer?.phone || !buyer.name.trim()) return;
+    const name = buyer.name.trim();
+    const templates = product && PURCHASE_TEMPLATE[product.id];
+    // The button templates hold the fixed part of Cardcom's receipt address; only the code after "code=" is sent
+    const code = receiptUrl?.startsWith(RECEIPT_BASE) ? receiptUrl.slice(RECEIPT_BASE.length) : undefined;
+    if (code && templates?.withButton && (await sendTemplate(buyer.phone, templates.withButton, [name], [code]))) return;
+    if (receiptUrl && templates?.withReceipt && (await sendTemplate(buyer.phone, templates.withReceipt, [name, receiptUrl]))) return;
+    if (templates?.plain) await sendTemplate(buyer.phone, templates.plain, [name]);
+    if (receiptUrl) await sendTemplate(buyer.phone, "payment_receipt_1124", [name, product?.name ?? "ההזמנה", receiptUrl]);
   } catch (err) {
     console.error("[cardcom webhook] purchase WhatsApp failed:", err);
   }
@@ -81,6 +103,8 @@ export async function POST(request: Request) {
       product: orders.product,
       amountAgorot: orders.amountAgorot,
       providerTransactionId: orders.providerTransactionId,
+      buyerName: orders.buyerName,
+      buyerPhone: orders.buyerPhone,
     })
     .from(orders)
     .where(eq(orders.id, orderId));
@@ -96,12 +120,16 @@ export async function POST(request: Request) {
   if (paidOk) {
     if (order.status !== "paid") {
       await db.update(orders).set({ status: "paid", paidAt: new Date() }).where(eq(orders.id, orderId));
-      const [buyer] = await db
-        .select({ name: user.name, phone: user.phone, examDate: user.examDate, priorScore: user.priorScore })
-        .from(user)
-        .where(eq(user.id, order.userId));
+      // An account buyer comes from the user table; a webinar ticket bought without an account has only the name and phone on the order
+      const [account] = order.userId
+        ? await db
+            .select({ name: user.name, phone: user.phone, examDate: user.examDate, priorScore: user.priorScore })
+            .from(user)
+            .where(eq(user.id, order.userId))
+        : [];
+      const buyer: Buyer = account ?? { name: order.buyerName ?? "", phone: order.buyerPhone, examDate: null, priorScore: null };
       const product = getProduct(order.product);
-      await sendPurchaseThanks(buyer, product);
+      await sendPurchaseMessages(buyer, product, result.DocumentInfo?.DocumentUrl ?? result.TranzactionInfo?.DocumentUrl);
       await notifyPurchase(buyer, product, order.product, order.amountAgorot);
       // Only here, after the payment is confirmed. The order id is the dedupe key shared with the thank-you page.
       await sendCapi({ name: "Purchase", eventId: orderId, phone: buyer?.phone ?? undefined, value: order.amountAgorot / 100 });

@@ -25,6 +25,7 @@ export default async function CrmPage() {
   const paidProducts = new Map<string, string[]>();
   const manualIds = new Set<string>();
   for (const o of paidRows) {
+    if (!o.userId) continue; // a webinar ticket bought without an account
     if (o.provider === MANUAL_PROVIDER) manualIds.add(o.userId);
     else if (o.product) paidProducts.set(o.userId, [...(paidProducts.get(o.userId) ?? []), o.product]);
   }

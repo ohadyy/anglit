@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, or } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { orders, user } from "@/db/schema";
@@ -31,7 +31,8 @@ export async function hasPaidAccess(userId: string): Promise<boolean> {
   const [paidOrder] = await db
     .select({ id: orders.id })
     .from(orders)
-    .where(and(eq(orders.userId, userId), eq(orders.status, "paid")))
+    // A webinar ticket is not site access. (product can be null on old orders, and `<> 'webinar'` is never true for null.)
+    .where(and(eq(orders.userId, userId), eq(orders.status, "paid"), or(isNull(orders.product), ne(orders.product, "webinar"))))
     .limit(1);
   return !!paidOrder;
 }

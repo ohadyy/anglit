@@ -40,12 +40,15 @@ export function SprintLanding({ cohort = null }: { cohort?: NextCohort }) {
 
         <div className="rise relative z-10 mx-auto flex max-w-3xl flex-col items-center px-4 pb-14 pt-32 text-center sm:px-6 sm:pt-36">
           <p className="text-sm font-semibold tracking-[0.08em] opacity-70">{sprintCopy.eyebrow}</p>
-          <h1 className="font-display mt-4 text-[2.5rem] font-bold leading-[1.08] tracking-[-0.03em] text-balance sm:text-6xl">
-            מוכנים למבחן <mark className="pink">תוך שבוע</mark>.
+          <h1 className="font-display mt-4 text-[2rem] font-bold leading-[1.12] tracking-[-0.03em] text-balance sm:text-5xl">
+            {sprintCopy.headline.before}
+            <mark className="pink">{sprintCopy.headline.marked}</mark>
+            {sprintCopy.headline.after}
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed opacity-80">{sprintCopy.sub}</p>
 
-          <div className="mt-8 aspect-video w-full overflow-hidden rounded-3xl border border-line bg-ink-deep shadow-card">
+          <p className="mt-8 text-sm font-semibold opacity-80">{sprintCopy.videoCaption}</p>
+          <div className="mt-3 aspect-video w-full overflow-hidden rounded-3xl border border-line bg-ink-deep shadow-card">
             <iframe
               src={VSL}
               title={sprintCopy.videoTitle}
@@ -57,17 +60,29 @@ export function SprintLanding({ cohort = null }: { cohort?: NextCohort }) {
             />
           </div>
 
-          <TestimonialBubble />
-
           <div className="mt-8 w-full max-w-sm rounded-3xl border border-line bg-white p-8 shadow-card">
             <CourseOfferPrice big />
             <Cta className="mt-10 w-full" />
             <Urgency cohort={cohort} />
           </div>
+
+          {/* Second lead form, high on the page: leads dropped when the only form sat at the bottom */}
+          <div className="mt-6 w-full max-w-sm text-start">
+            <LeadForm source="ads" title={sprintCopy.leadTitle} sub={sprintCopy.leadSub} sentText={sprintCopy.leadSent} />
+          </div>
         </div>
       </div>
 
       <main className="flex-1">
+
+        {/* Social proof right under the price, before the pain: the reader sees others who did it before reading more */}
+        <section className="border-t border-line">
+          <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6">
+            <h2 className="text-3xl font-bold text-balance sm:text-4xl">{sprintCopy.proofTitle}</h2>
+            {/* min-h fits the longest quote, so the page below does not jump when the bubble changes */}
+            <TestimonialBubble minHeight="min-h-40" />
+          </div>
+        </section>
 
         <section className="border-t border-line">
           <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
@@ -105,12 +120,6 @@ export function SprintLanding({ cohort = null }: { cohort?: NextCohort }) {
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-
-        <section className="border-t border-line">
-          <div className="mx-auto max-w-md px-4 py-10 sm:px-6">
-            <LeadForm source="ads" title={sprintCopy.leadTitle} sub={sprintCopy.leadSub} sentText={sprintCopy.leadSent} />
           </div>
         </section>
 
@@ -178,32 +187,6 @@ export function SprintLanding({ cohort = null }: { cohort?: NextCohort }) {
                   <p className="font-bold">{o.q}</p>
                   <p className="mt-2 leading-relaxed opacity-80">{o.a}</p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Refund panel: the reader sees the way out before paying */}
-        <section className="border-t border-line">
-          <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-            <h2 className="font-bold">{sprintCopy.refundTitle}</h2>
-            <p className="mt-2 leading-relaxed opacity-80">{sprintCopy.refundText}</p>
-          </div>
-        </section>
-
-        <section className="border-t border-line">
-          <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-            <h2 className="text-center text-2xl font-bold text-balance sm:text-3xl">{sprintCopy.faqTitle}</h2>
-            <div className="mt-8 divide-y divide-line border-y border-line">
-              {sprintCopy.faq.map((item) => (
-                <details key={item.q} className="group py-5">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-2 font-semibold">
-                    {item.q}
-                    <span aria-hidden="true" className="shrink-0 text-xl opacity-70 group-open:hidden">+</span>
-                    <span aria-hidden="true" className="hidden shrink-0 text-xl opacity-70 group-open:inline">−</span>
-                  </summary>
-                  <p className="mt-3 leading-relaxed opacity-80">{item.a}</p>
-                </details>
               ))}
             </div>
           </div>

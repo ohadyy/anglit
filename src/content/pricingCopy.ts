@@ -6,6 +6,7 @@ import {
   SUPPORT_TEXT,
 } from "./facts";
 import type { ProductId } from "@/lib/enums";
+import { WEBINAR } from "@/lib/webinar";
 
 export type Product = {
   id: ProductId;
@@ -23,7 +24,7 @@ export type Product = {
 };
 
 /** The products shown as cards on /pricing */
-export type ListedId = Exclude<ProductId, "honors" | "success">;
+export type ListedId = Exclude<ProductId, "honors" | "success" | "guided" | "webinar">;
 
 // One shared list of rows for all three cards. Each row is the same kind of thing on every card,
 // so the same row sits at the same height. A card without that row shows it as not included.
@@ -139,6 +140,36 @@ export const products: Product[] = [
     excluded: [],
     unlisted: true,
   },
+  {
+    // A personal offer: four weekly Zoom lessons until the exam, for a student who had a free trial lesson. Sent as a link.
+    id: "guided",
+    name: "ליווי אישי עד המבחן",
+    priceIls: 600,
+    priceUnit: "ל-4 שיעורים פרטיים בזום, תשלום חד פעמי",
+    included: [
+      "ארבעה שיעורים פרטיים בזום, אחד על אחד, שיעור בשבוע עד המבחן",
+      "תרגול אישי בין השיעורים, לפי הטעויות שלכם",
+      "גישה מלאה לאתר, כולל התרגולים והסימולציות, ללא הגבלת זמן",
+      "קשר ישיר בוואטסאפ עם המורה, עד המבחן",
+    ],
+    excluded: [],
+    unlisted: true,
+  },
+  {
+    // The one-time webinar, sold only from /webinar. The price at any moment comes from webinarPrice (lib/webinar.ts), not from here.
+    // It is a ticket, not site access: see hasPaidAccess in lib/access.ts.
+    id: "webinar",
+    name: "וובינר אמירנט",
+    priceIls: WEBINAR.earlyIls,
+    priceUnit: "לוובינר חי של כשעה, תשלום חד פעמי",
+    included: [
+      "וובינר חי של כשעה עם אהד",
+      "כל מה שצריך לדעת על אמירנט: המבנה, הציון וניהול הזמן",
+      "טיפים וטריקים לכל סוג שאלה",
+    ],
+    excluded: ["גישה לאתר התרגול והסימולציות"],
+    unlisted: true,
+  },
 ];
 
 export function getProduct(id: string | null | undefined): Product | undefined {
@@ -158,7 +189,7 @@ export const checkoutCopy = {
   accountTitle: "חשבון",
   accountSignedIn: "מחוברים לחשבון, אז אפשר להמשיך לתשלום.",
   accountWhy:
-    "כדי לשלם צריך חשבון. אחרי התשלום אתם נכנסים לאזור האישי ורואים שם את התרגול והמבחנים. ההרשמה לוקחת רגע: טלפון ותאריך לידה, בלי אימייל ובלי סיסמה חדשה.",
+    "כדי לשלם צריך חשבון. אחרי התשלום אתם נכנסים לאזור האישי ורואים שם את התרגול והמבחנים. ההרשמה לוקחת רגע: שם וטלפון (או חשבון Google), בלי אימייל ובלי סיסמה חדשה.",
   signUp: "הרשמה",
   signIn: "כבר נרשמתי — התחברות",
 
@@ -177,6 +208,8 @@ export const checkoutCopy = {
       "הגישה לאתר נפתחת מיד אחרי התשלום. אחר כך נחזור אליכם לתאם את השיעורים הפרטיים.",
     honors: "הגישה לאתר נפתחת מיד אחרי התשלום. אחר כך אהד חוזר אליכם לקבוע את שיעור האבחון.",
     success: "הגישה לאתר נפתחת מיד אחרי התשלום. אחר כך אהד חוזר אליכם לקבוע את השיעור הראשון.",
+    guided: "הגישה לאתר נפתחת מיד אחרי התשלום. אחר כך אהד חוזר אליכם לקבוע את השיעור הראשון.",
+    webinar: "מיד אחרי התשלום מקבלים את הקישור לוובינר, בדף האישור ובאזור האישי. הגישה לאתר התרגול לא כלולה.",
   } satisfies Record<ProductId, string>,
   backToPricing: "חזרה למחירים",
 };

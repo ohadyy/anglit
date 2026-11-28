@@ -25,23 +25,40 @@ export async function createLowProfile(params: {
   successRedirectUrl: string;
   failedRedirectUrl: string;
   webHookUrl: string;
+  // Cardcom issues the receipt itself after a successful charge; its type follows the terminal's admin-panel setting
+  document?: { name: string; description: string };
 }): Promise<CreateLowProfileResult> {
-  const res = await fetch(`${BASE_URL}/LowProfile/Create`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...credentials(),
-      Operation: "ChargeOnly",
-      ReturnValue: params.returnValue,
-      Amount: params.amountIls,
-      ISOCoinId: 1, // ILS
-      Language: "he",
-      SuccessRedirectUrl: params.successRedirectUrl,
-      FailedRedirectUrl: params.failedRedirectUrl,
-      WebHookUrl: params.webHookUrl,
-    }),
-  });
-  const data = (await res.json()) as CreateLowProfileResult;
+  const base = {
+    ...credentials(),
+    Operation: "ChargeOnly",
+    ReturnValue: params.returnValue,
+    Amount: params.amountIls,
+    ISOCoinId: 1, // ILS
+    Language: "he",
+    SuccessRedirectUrl: params.successRedirectUrl,
+    FailedRedirectUrl: params.failedRedirectUrl,
+    WebHookUrl: params.webHookUrl,
+  };
+  const post = async (body: object) =>
+    (await (
+      await fetch(`${BASE_URL}/LowProfile/Create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    ).json()) as CreateLowProfileResult;
+
+  let data = params.document
+    ? await post({
+        ...base,
+        Document: { Name: params.document.name, Products: [{ Description: params.document.description, Quantity: 1, UnitCost: params.amountIls }] },
+      })
+    : await post(base);
+  // A document problem (e.g. invoicing not enabled on the terminal) must never block a sale: charge without it
+  if (data.ResponseCode !== 0 && params.document) {
+    console.error("[cardcom] Create with Document failed, retrying without it:", data.Description);
+    data = await post(base);
+  }
   if (data.ResponseCode !== 0) {
     throw new Error(`Cardcom LowProfile/Create failed: ${data.Description}`);
   }
@@ -55,6 +72,9 @@ type LowProfileResult = {
   ReturnValue?: string;
   Amount?: number;
   LowProfileId: string;
+  // Present when the Document block was sent and the terminal's invoicing issued the receipt
+  DocumentInfo?: { DocumentNumber?: number; DocumentUrl?: string };
+  TranzactionInfo?: { DocumentUrl?: string };
 };
 
 export async function getLpResult(lowProfileId: string): Promise<LowProfileResult> {

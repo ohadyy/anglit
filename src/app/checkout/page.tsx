@@ -5,14 +5,18 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { checkoutCopy, getProduct, loyaltyLabel } from "@/content/pricingCopy";
-import { priceFor } from "@/lib/pricing";
-import { CheckoutSummaryBar } from "@/components/CheckoutSummaryBar";
+import { priceFor } from "@/lib/pricing";import { CheckoutSummaryBar } from "@/components/CheckoutSummaryBar";
 
-export const metadata: Metadata = {
-  title: "תשלום",
-  description: "השלמת הרכישה של Anglit.",
-  robots: { index: false },
-};
+const PRIVATE_LESSON_IDS = ["private", "honors", "success", "guided"];
+
+// Links to the one-on-one products get a share image (WhatsApp preview) of a private lesson; the rest keep the site default
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ product?: string }> }): Promise<Metadata> {
+  const product = getProduct((await searchParams).product);
+  const base: Metadata = { title: "תשלום", description: "השלמת הרכישה של Anglit.", robots: { index: false } };
+  if (!product || !PRIVATE_LESSON_IDS.includes(product.id)) return base;
+  const image = { url: "/og/private-lessons.jpg", width: 1200, height: 630, alt: product.name };
+  return { ...base, title: product.name, openGraph: { title: product.name, description: product.priceUnit, images: [image] }, twitter: { card: "summary_large_image", images: [image] } };
+}
 
 export default async function CheckoutPage({
   searchParams,
@@ -28,7 +32,10 @@ export default async function CheckoutPage({
   const owned = session ? await paidProducts(session.user.id) : [];
   // Never charge twice: the course owner goes to their cohort, and anyone who paid already has site access
   if (product.id === "course" && owned.includes("course")) redirect("/account#cohort");
-  if (product.id === "access" && owned.length > 0) redirect("/account");
+  // A webinar ticket is not site access, so it does not block buying access
+  if (product.id === "access" && owned.some((p) => p !== "webinar")) redirect("/account");
+  // The webinar is bought on its own page, with a name and phone and no account
+  if (product.id === "webinar") redirect("/webinar");
   // Same function as /api/checkout/create, which charges this price
   const { listIls, priceIls, loyal } = priceFor(product, owned);
 

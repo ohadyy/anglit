@@ -10,7 +10,6 @@ import { contactLines, notify } from "@/lib/ntfy";
 import { getProduct } from "@/content/pricingCopy";
 import { priceFor } from "@/lib/pricing";
 import { couponAgorot } from "@/lib/coupons";
-
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
@@ -28,6 +27,9 @@ export async function POST(request: Request) {
   if (form.get("terms") !== "on") {
     return NextResponse.redirect(new URL(`/checkout?product=${product.id}`, request.url), { status: 303 });
   }
+
+  // The webinar has its own purchase route (/api/webinar/create), which needs no account
+  if (product.id === "webinar") return NextResponse.redirect(new URL("/webinar", request.url), { status: 303 });
 
   // Existing customers (paid for anything but the course) get the loyalty price on the course
   const owned = product.id === "course" ? await paidProducts(session.user.id) : [];
@@ -64,6 +66,7 @@ export async function POST(request: Request) {
       successRedirectUrl: `${origin}/checkout/success?order=${order.id}`,
       failedRedirectUrl: `${origin}/checkout/failed?order=${order.id}`,
       webHookUrl: `${origin}/api/webhooks/cardcom`,
+      document: { name: session.user.name, description: product.name },
     });
 
     await db

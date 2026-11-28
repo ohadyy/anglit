@@ -44,7 +44,7 @@ export function ExamReview({ items, askOhad = false }: { items: ReviewItem[]; as
               <div className="mb-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="whitespace-nowrap font-semibold tabular-nums">שאלה {n}</span>
-                  <Status correct={correct} blank={value === null || value === undefined || value === ""} />
+                  <Status correct={correct} blank={isBlank(value)} />
                 </div>
                 <div className="mt-1">
                   <TypeLabel q={q} />
@@ -53,7 +53,14 @@ export function ExamReview({ items, askOhad = false }: { items: ReviewItem[]; as
               {q.type === "wordformation" ? (
                 <TypedAnswer q={q} value={typeof value === "string" ? value : null} />
               ) : (
-                <QuestionView q={q as Question} selected={typeof value === "number" ? value : null} revealed showPassage={showPassage} askOhad={askOhad} />
+                <>
+                  {isBlank(value) && (
+                    <p className="mb-4 rounded-2xl bg-marker px-4 py-3 text-sm font-semibold text-ink-deep">
+                      לא סימנתם תשובה לשאלה הזו. ה-✓ מסמן את התשובה הנכונה, לא תשובה שבחרתם.
+                    </p>
+                  )}
+                  <QuestionView q={q as Question} selected={typeof value === "number" ? value : null} revealed showPassage={showPassage} askOhad={askOhad} />
+                </>
               )}
             </li>
           );
@@ -76,8 +83,11 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
   );
 }
 
+const isBlank = (value: ReviewItem["value"]) => value === null || value === undefined || value === "";
+
 function Status({ correct, blank }: { correct: boolean; blank: boolean }) {
-  const [label, tone] = correct ? ["נכון", "bg-mint"] : blank ? ["לא נענתה בזמן", "bg-marker"] : ["טעות", "bg-coral"];
+  // Blank means no answer was saved: time ran out or it was skipped, so don't claim which
+  const [label, tone] = correct ? ["נכון", "bg-mint"] : blank ? ["לא נענתה", "bg-marker"] : ["טעות", "bg-coral"];
   return <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-ink-deep ${tone}`}>{label}</span>;
 }
 

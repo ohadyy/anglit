@@ -55,11 +55,12 @@ export async function POST(request: Request) {
   await db.insert(enrollments).values({ userId: session.user.id, cohortId: cohort.id, status: "active" });
 
   // The confirmation is a nice-to-have: a failed send must not undo the enrollment
+  // Sent only once a cohort template exists in Gambot and its name is set in WHATSAPP_TEMPLATE_COHORT
   try {
-    await sendTemplate(
+    if (process.env.WHATSAPP_TEMPLATE_COHORT) await sendTemplate(
       session.user.phone,
-      process.env.WHATSAPP_TEMPLATE_COHORT ?? "cohort_confirmation",
-      [session.user.name, formatCohortDate(cohort.startDate), cohort.sessions ?? COHORT_SESSIONS],
+      process.env.WHATSAPP_TEMPLATE_COHORT,
+      [session.user.name, formatCohortDate(cohort.startDate), String(cohort.sessions ?? COHORT_SESSIONS)],
     );
   } catch (err) {
     console.error("[cohorts] confirmation WhatsApp failed:", err);

@@ -1,19 +1,32 @@
 import { betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/db";
 import { contactLines, notify } from "@/lib/ntfy";
+import { normalizePhone } from "@/lib/phoneAuth";
+import { sendLoginCode } from "@/lib/whatsapp";
 
-// Login is phone number + birth date instead of email + a real password —
-// the owner wants zero-friction sign-up and to capture both for birthday
-// greetings/discounts. Internally this still runs on Better Auth's
-// email+password provider: the phone number is normalized into a synthetic
-// "<digits>@phone.local" address (see src/lib/phoneAuth.ts), and the birth
-// date is used as the password. `phone` and `birthDate` are stored as their
-// own real fields too, so they're actually queryable later — not just baked
-// into a one-way password hash.
+// Login is a one-time WhatsApp code to the phone number (or Google). Better Auth still wants an email,
+// so the phone number is normalized into a synthetic "<digits>@phone.local" address (src/lib/phoneAuth.ts).
+// `phone` is stored as its own real field too. `birthDate` is kept only for old accounts; it was never a password.
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
-  emailAndPassword: { enabled: true },
+  // No password sign-in or sign-up: an account is created and signed in only by a verified WhatsApp code (emailOTP below).
+  emailAndPassword: { enabled: false },
+  plugins: [
+    // The sign-in code goes out on WhatsApp. The "email" is the synthetic phone address, so the number comes from it.
+    // The same call signs in an existing user and creates a new one (with name and the other sign-up fields).
+    emailOTP({
+      otpLength: 4,
+      expiresIn: 120,
+      allowedAttempts: 5,
+      storeOTP: "hashed",
+      async sendVerificationOTP({ email, otp }) {
+        if (!email.endsWith("@phone.local")) throw new Error("not a phone address");
+        await sendLoginCode(email.slice(0, -"@phone.local".length), otp);
+      },
+    }),
+  ],
   // Google users arrive without phone/birth date; /complete-profile collects them
   socialProviders: {
     google: {
@@ -30,6 +43,9 @@ export const auth = betterAuth({
     storage: "database",
     customRules: {
       "/sign-in/email": { window: 15 * 60, max: 5 },
+      // A code costs a WhatsApp message and each one can be guessed 5 times: keep both slow
+      "/email-otp/send-verification-otp": { window: 10 * 60, max: 5 },
+      "/sign-in/email-otp": { window: 15 * 60, max: 10 },
       // Same window as sign-in, looser cap — stops phone-number enumeration
       // and spam account creation without blocking a real signup burst.
       "/sign-up/email": { window: 15 * 60, max: 10 },
@@ -39,6 +55,9 @@ export const auth = betterAuth({
   // server component cannot write cookies, so the sliding refresh never reached the browser and everyone
   // was signed out exactly 7 days after logging in. A long fixed window avoids that.
   session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 * 30 },
+  // Vercel sets this header itself (a visitor cannot forge it). Without a readable IP every visitor shared ONE
+  // rate-limit bucket, so five code requests from anyone in ten minutes blocked everybody.
+  advanced: { ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for", "x-forwarded-for"] } },
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   user: {
@@ -60,8 +79,14 @@ export const auth = betterAuth({
   },
   databaseHooks: {
     user: {
-      // Speed to lead: whoever signs up and then stalls at checkout can be called within minutes
+      // The phone number decides the staff role and paid access, so for a phone account it always comes from the
+      // verified address, never from a field the browser sent along.
       create: {
+        before: async (data) => {
+          if (!data.email.endsWith("@phone.local")) return { data };
+          return { data: { ...data, phone: normalizePhone(data.email.slice(0, -"@phone.local".length)) } };
+        },
+        // Speed to lead: whoever signs up and then stalls at checkout can be called within minutes
         after: async (u) => {
           await notify("New signup - Anglit", contactLines(u.name, (u as { phone?: string }).phone), "bust_in_silhouette");
         },
