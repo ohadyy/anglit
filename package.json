@@ -15,7 +15,7 @@
     "start": "next start",
     "lint": "eslint",
     "check:exams": "tsx scripts/check-exams.ts",
-    "check:vocab": "tsx scripts/check-vocab-ids.ts",
+    "check:vocab": "tsx scripts/check-vocab-ids.ts && tsx scripts/check-vocab-session.ts",
     "check:jerusalem": "tsx scripts/check-jerusalem-time.ts"
   },
   "dependencies": {

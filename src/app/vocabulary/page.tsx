@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { hasPaidAccess } from "@/lib/access";
-import { approvedWords, buildSession, freeWords, MAX_BOX } from "@/lib/vocab";
+import { approvedWords, buildSession, freeWords, MAX_BOX, toCard, type Progress } from "@/lib/vocab";
 import { vocabCategories, vocabCopy, vocabTiers, type VocabCategory, type VocabTier } from "@/content/vocabulary";
 import { db } from "@/db";
 import { vocabProgress } from "@/db/schema";
@@ -25,11 +25,11 @@ export default async function VocabularyPage({ searchParams }: PageProps<"/vocab
 
   const rows = session
     ? await db
-        .select({ wordId: vocabProgress.wordId, box: vocabProgress.box })
+        .select({ wordId: vocabProgress.wordId, box: vocabProgress.box, updatedAt: vocabProgress.updatedAt })
         .from(vocabProgress)
         .where(eq(vocabProgress.userId, session.user.id))
     : [];
-  const boxes = new Map(rows.map((r) => [r.wordId, r.box]));
+  const progress = new Map<string, Progress>(rows.map((r) => [r.wordId, r]));
 
   // Free visitors only draw from the first words of the bank; the rest stays behind payment
   const pool = paid ? approvedWords() : freeWords();
@@ -42,8 +42,8 @@ export default async function VocabularyPage({ searchParams }: PageProps<"/vocab
     vocabCategories.map((c) => [c.id, inTier.filter((w) => w.category === c.id).length])
   ) as Record<VocabCategory, number>;
   const words = category ? inTier.filter((w) => w.category === category) : inTier;
-  const round = buildSession(boxes, words);
-  const known = words.filter((w) => boxes.get(w.id) === MAX_BOX).length;
+  const round = buildSession(progress, words).map((w) => toCard(w, progress.get(w.id)?.box, pool));
+  const known = words.filter((w) => progress.get(w.id)?.box === MAX_BOX).length;
 
   return (
     <VocabClient

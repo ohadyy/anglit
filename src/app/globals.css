@@ -116,37 +116,6 @@ body {
   }
 }
 
-/* Flip card: the back face is pre-rotated, both faces share one grid cell so the card keeps the taller height */
-.flip-card {
-  perspective: 1400px;
-}
-
-.flip-inner {
-  display: grid;
-  transform-style: preserve-3d;
-  transition: transform 520ms var(--ease-enter);
-}
-
-.flip-card[data-flipped="true"] .flip-inner {
-  transform: rotateY(180deg);
-}
-
-.flip-face {
-  grid-area: 1 / 1;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.flip-face-back {
-  transform: rotateY(180deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flip-inner {
-    transition: none;
-  }
-}
-
 ::selection {
   background: var(--color-marker);
   color: var(--color-ink-deep);
@@ -222,6 +191,13 @@ body::after {
 
 .rise {
   animation: rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The recall timer on a word card: a bar that empties once, its length set inline */
+@keyframes drain {
+  to {
+    transform: scaleX(0);
+  }
 }
 
 /* `enter` is `rise` without the forward fill, so hover transforms still work after it ends */
